@@ -1,2 +1,2 @@
-﻿# Cpp-CISC-Instruction-Set-Simulator (work in progress)
+﻿# C++ CISC Instruction Set Simulator (work in progress)
 
