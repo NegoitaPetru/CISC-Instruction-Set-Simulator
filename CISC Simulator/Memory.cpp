@@ -1,0 +1,100 @@
+#include "Memory.h"
+
+Memory::Memory(std::string path, uint16_t st_base, uint16_t st_size)
+{
+
+	load_to_memory(mem, path);
+	//cout << "Memory loaded successfully" << endl;
+
+	stack_base = st_base;
+	stack_size = st_size;
+
+	SP = stack_base;
+	//cout << "Stack built successfully with SP pointing at " << SP << endl;
+
+}
+
+void Memory::load_fetch_window(uint16_t* fw_buff,uint16_t IP)
+{
+	for (int offset = 0; offset < 4; offset++)
+	{
+		fw_buff[offset] = mem[IP + offset * 2];
+	}
+}
+void Memory::run()
+{
+	MPI_Status status;
+	MPI_Request req[5] = {};
+	int idx_req = 0; // Pozitia req care s-a terminat
+
+	fw fw;
+
+	MPI_Irecv(NULL, 0, MPI_UINT16_T, CPU_PROC, TAG_START, MPI_COMM_WORLD,&req[0]);
+	MPI_Irecv(NULL, 0, MPI_UINT16_T, CPU_PROC, TAG_STOP, MPI_COMM_WORLD, &req[1]);
+
+	// LOAD
+	MPI_Irecv(&fw, sizeof(fw), MPI_BYTE, CPU_PROC, TAG_LS_REQ_FW, MPI_COMM_WORLD, &req[2]);
+	MPI_Irecv(NULL, 0, MPI_UINT16_T, CPU_PROC, TAG_LS_REQ_MEM, MPI_COMM_WORLD, &req[3]);
+
+	// STORE
+	MPI_Irecv(NULL, 0, MPI_UINT16_T, CPU_PROC, TAG_LS_STORE, MPI_COMM_WORLD, &req[4]);
+
+	while (true)
+	{
+		MPI_Waitany(5, req, &idx_req, &status);
+
+		if (status.MPI_TAG == TAG_STOP)
+		{
+			break;
+		}
+		else
+		{
+			switch (status.MPI_TAG)
+			{
+			case TAG_START:
+				//cout << "[MEM] Am primit activare de la CPU" << endl;
+				// nu cred ca e necesar sa refacem cererea de mpi_start
+				break;
+
+				// LOAD pentru FE
+			case TAG_LS_REQ_FW:
+				cout << "[MEM] Am primit cerere de la LS (prin CPU) de trimitere a unui FW" << endl;
+
+				// TBD... preluare FW din memorie relativ la IP 
+				load_fetch_window(fw.fetch_window_buff,fw.IP);
+
+				// Trimitere FW la CPU
+				cout << "[MEM] Am trimis FW-ul!" << endl;
+				MPI_Send(fw.fetch_window_buff, 4, MPI_UINT16_T, CPU_PROC, TAG_MEM_FW, MPI_COMM_WORLD);
+
+
+				//Refacem recv neblocant
+				MPI_Irecv(&fw, sizeof(fw), MPI_BYTE, CPU_PROC, TAG_LS_REQ_FW, MPI_COMM_WORLD, &req[idx_req]);
+				break;
+
+				// LOAD pentru EXEC
+			case TAG_LS_REQ_MEM:
+				cout << "[MEM] Am primit cerere de la LS (prin CPU) de trimitere a unei locatii din memorie" << endl;
+
+				// TBD... preluare mem[addr] 
+
+				// Trimitere mem[addr] la CPU
+				MPI_Send(NULL, 0, MPI_UINT16_T, CPU_PROC, TAG_MEM_MEM, MPI_COMM_WORLD);
+
+				//Refacem recv neblocant
+				MPI_Irecv(NULL, 0, MPI_UINT16_T, CPU_PROC, TAG_LS_REQ_MEM, MPI_COMM_WORLD, &req[idx_req]);
+				break;
+
+				// STORE pentru EXEC
+			case TAG_LS_STORE:
+				cout << "[MEM] Am primit cerere de la LS (prin CPU) de actualizare a unei locatii din memorie" << endl;
+
+				// TBD... Actualizare mem[addr]
+
+				// Daca vrem confirmare ca s-a actualizat cu succes locatia de memorie folosim
+				// TAG_MEM_STORE_OK si TAG_MEM_STORE_FAILED prin doua irecv cu un waitany care
+				// in caz negativ anunta CPU de fail si trimite un flag numit ceva gen TAG_LS_STOP...
+			}
+		}
+	}
+}
