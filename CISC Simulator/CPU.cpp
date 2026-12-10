@@ -94,7 +94,7 @@ void CPU::run(char *exec)
 	display_regs();
 
 	// Pentru Load (FE + EXEC)
-	MPI_Irecv(fw.fetch_window_buff, 4, MPI_UINT16_T, LS_PROC, TAG_LS_REQ_FW, steps, &req[0]);
+	MPI_Irecv(&fw, sizeof(fw), MPI_BYTE, LS_PROC, TAG_LS_REQ_FW, steps, &req[0]);
 	MPI_Irecv(NULL, 0, MPI_UINT16_T, LS_PROC, TAG_LS_REQ_MEM, steps, &req[1]);
 
 	// Pentru Store 
@@ -120,15 +120,14 @@ void CPU::run(char *exec)
 		{
 		case TAG_LS_REQ_FW:
 
-			//trimitem fw cu IP
-			fw.IP = regs.IP;
+			//trimitem fw cu FWP
 			MPI_Send(&fw, sizeof(fw), MPI_BYTE, MEMORY_PROC, TAG_LS_REQ_FW, MPI_COMM_WORLD);
 			
 			// Asteptam sa primim FW-ul
-			MPI_Recv(fw.fetch_window_buff, 4, MPI_UINT16_T, MEMORY_PROC, TAG_MEM_FW, MPI_COMM_WORLD, &status);
-			MPI_Send(fw.fetch_window_buff, 4, MPI_UINT16_T, LS_PROC, TAG_MEM_FW, steps);
+			MPI_Recv(&fw, sizeof(fw), MPI_BYTE, MEMORY_PROC, TAG_MEM_FW, MPI_COMM_WORLD, &status);
+			MPI_Send(&fw, sizeof(fw), MPI_BYTE, LS_PROC, TAG_MEM_FW, steps);
 
-			MPI_Irecv(fw.fetch_window_buff, 4, MPI_UINT16_T, LS_PROC, TAG_LS_REQ_FW, steps, &req[idx_req]);
+			MPI_Irecv(&fw, sizeof(fw), MPI_BYTE, LS_PROC, TAG_LS_REQ_FW, steps, &req[idx_req]);
 			break;
 
 		case TAG_LS_REQ_MEM:

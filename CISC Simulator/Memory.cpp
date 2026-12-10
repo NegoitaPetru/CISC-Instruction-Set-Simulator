@@ -14,11 +14,11 @@ Memory::Memory(std::string path, uint16_t st_base, uint16_t st_size)
 
 }
 
-void Memory::load_fetch_window(uint16_t* fw_buff,uint16_t IP)
+void Memory::load_fetch_window(uint16_t* fw_buff,uint16_t FWP)
 {
 	for (int offset = 0; offset < 4; offset++)
 	{
-		fw_buff[offset] = mem[IP + offset * 2];
+		fw_buff[offset] = mem[FWP + offset * 2];
 	}
 }
 void Memory::run()
@@ -59,13 +59,14 @@ void Memory::run()
 				// LOAD pentru FE
 			case TAG_LS_REQ_FW:
 				cout << "[MEM] Am primit cerere de la LS (prin CPU) de trimitere a unui FW" << endl;
+				cout << "************FWP IN MEMORY = " << fw.FWP << endl;
 
 				// TBD... preluare FW din memorie relativ la IP 
-				load_fetch_window(fw.fetch_window_buff,fw.IP);
+				load_fetch_window(fw.fetch_window_buff,fw.FWP);
 
 				// Trimitere FW la CPU
 				cout << "[MEM] Am trimis FW-ul!" << endl;
-				MPI_Send(fw.fetch_window_buff, 4, MPI_UINT16_T, CPU_PROC, TAG_MEM_FW, MPI_COMM_WORLD);
+				MPI_Send(&fw, sizeof(fw), MPI_BYTE, CPU_PROC, TAG_MEM_FW, MPI_COMM_WORLD);
 
 
 				//Refacem recv neblocant

@@ -105,7 +105,7 @@ void Execute::run()
 				}
 				
 				///////////////////////// DE STERS
-				if (i == 1)
+				if (i == 2)
 				{
 					MPI_Send(NULL, 0, MPI_UINT16_T, CPU_PROC, TAG_EXEC_STOP, comm);
 				}

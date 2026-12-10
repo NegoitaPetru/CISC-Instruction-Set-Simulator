@@ -8,7 +8,8 @@ LoadStore::LoadStore(MPI_Comm comm)
 void LoadStore::run()
 {
 	MPI_Status status;
-	uint16_t fetch_window_buf[4] = {};
+	fw fw_block;
+	//uint16_t fetch_window_buf[4] = {};
 	MPI_Request req[5] = {};
 	int idx_req = 0; // Pozitia req care s-a terminat 
 
@@ -16,7 +17,7 @@ void LoadStore::run()
 	MPI_Irecv(NULL, 0, MPI_UINT16_T, CPU_PROC, TAG_STOP, comm, &req[1]);
 
 	// Load Fetch
-	MPI_Irecv(fetch_window_buf, 4, MPI_UINT16_T, FETCH_PROC, TAG_FE_REQ_FW, MPI_COMM_WORLD, &req[2]);
+	MPI_Irecv(&fw_block, sizeof(fw_block), MPI_BYTE, FETCH_PROC, TAG_FE_REQ_FW, MPI_COMM_WORLD, &req[2]);
 
 	// Load Exec
 	MPI_Irecv(NULL, 0, MPI_UINT16_T, EXEC_PROC, TAG_EXEC_REQ_MEM, MPI_COMM_WORLD, &req[3]);
@@ -46,20 +47,19 @@ void LoadStore::run()
 			// LOAD for Fetch
 			case TAG_FE_REQ_FW: // Primim o cerere de FW de la Fetch
 				cout << "[LS] Am primit cerere de la FE pentru Fetch Window!" << endl;
-				
 				// Trimitem lui CPU o cerere pentru a primi un FW de la MEMORY relativ la IP
-				MPI_Send(fetch_window_buf, 4, MPI_UINT16_T, CPU_PROC, TAG_LS_REQ_FW, comm);
+				MPI_Send(&fw_block, sizeof(fw_block), MPI_BYTE, CPU_PROC, TAG_LS_REQ_FW, comm);
 				
 				// Asteptam sa primim de la CPU FW-ul cerut din MEMORY
-				MPI_Recv(fetch_window_buf, 4, MPI_UINT16_T, CPU_PROC, TAG_MEM_FW, comm, &status);
+				MPI_Recv(&fw_block, sizeof(fw_block), MPI_BYTE, CPU_PROC, TAG_MEM_FW, comm, &status);
 				cout << "[LS] Am primit FW-ul!" << endl;
 
 				// Trimitem lui Fetch FW-ul
 				cout << "[LS] Am trimis FW-ul!" << endl;
-				MPI_Send(fetch_window_buf, 4, MPI_UINT16_T, FETCH_PROC, TAG_LS_FW, MPI_COMM_WORLD);
+				MPI_Send(&fw_block, sizeof(fw_block), MPI_BYTE, FETCH_PROC, TAG_LS_FW, MPI_COMM_WORLD);
 
 				// Refacem recv neblocant
-				MPI_Irecv(fetch_window_buf, 4, MPI_UINT16_T, FETCH_PROC, TAG_FE_REQ_FW, MPI_COMM_WORLD, &req[idx_req]);
+				MPI_Irecv(&fw_block, sizeof(fw_block), MPI_BYTE, FETCH_PROC, TAG_FE_REQ_FW, MPI_COMM_WORLD, &req[idx_req]);
 
 				// Trimitem lui CPU confirmare ca am terminat
 				MPI_Send(NULL, 0, MPI_UINT16_T, CPU_PROC, TAG_LS_CYCLE, comm);

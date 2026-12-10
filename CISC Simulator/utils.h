@@ -30,12 +30,18 @@ constexpr int TAG_MEM_STORE = 0x12;
 
 
 constexpr int TAG_FE_REQ_FW = 0x20;
-constexpr int TAG_FE_DE = 0x21;
 constexpr int TAG_FE_CYCLE = 0x22;
+constexpr int TAG_FE_DE_OK = 0x23;
+constexpr int TAG_FE_DE_DUMMY = 0x24;
+
+
 
 constexpr int TAG_DE_ACK_FE = 0x30;
 constexpr int TAG_DE_EXEC = 0x31;
 constexpr int TAG_DE_CYCLE = 0x32;
+constexpr int TAG_DE_FW_REFUSE = 0x33;
+constexpr int TAG_DE_FW_ACCEPT = 0x34;
+
 
 
 constexpr int TAG_LS_REQ_FW = 0x40;
@@ -113,8 +119,10 @@ struct registers
 struct fw
 {
 	uint16_t fetch_window_buff[4] = {};
-	uint16_t IP;
-
+	//uint16_t IP = 0;
+	// normal o sa fie FWP = 0xfff0 identic cu IP
+	// pana implementam salturile :
+	uint16_t FWP = 0; //FETCH WINDOW POINTER
 };
 struct instruction
 {
