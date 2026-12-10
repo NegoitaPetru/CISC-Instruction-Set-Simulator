@@ -13,15 +13,42 @@ void Decode::load_fetched_words(uint16_t *fw)
 }
 void Decode::instruction_decode()
 {
+	uint16_t word = 0;
 	uint16_t auxxx=0;
+	bool stall_fetch = false;
+
+	uint16_t num_optional_params = 0;
+
+	instruction instruction;
+
 	MPI_Send(&auxxx, 1, MPI_UINT16_T, FETCH_PROC, TAG_FE_DE_OK, MPI_COMM_WORLD);
-	/*
 	while(true)
 	{
 
+		word = fetch_queue.front();
 		fetch_queue.pop();
+
+		//header
+		if (!num_optional_params)
+		{
+			//opcode
+			switch (word >> 10)
+			{
+
+			}
+			//src1
+			switch((word << 6) >> 5)
+		}
+		//op_params (1-2)
+		else
+		{
+			
+			num_optional_params--;
+		}
+
+
+
 	}
-	*/
 }
 void Decode::run()
 {

@@ -126,9 +126,9 @@ struct fw
 };
 struct instruction
 {
-	uint16_t header;
-	uint16_t optional_param1;
-	uint16_t optional_param2;
+	uint16_t header = 0;
+	uint16_t optional_param1 = 0;
+	uint16_t optional_param2 = 0;
 };
 
 using namespace std;
