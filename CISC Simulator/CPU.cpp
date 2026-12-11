@@ -74,8 +74,6 @@ void CPU::run(char *exec)
 
 	fw fw;
 
-	queue <instruction> instr_buf;
-
 	//cout << "CPU Running..." << endl;
 	MPI_Comm_spawn(exec, MPI_ARGV_NULL, 4, MPI_INFO_NULL,0, MPI_COMM_SELF, &steps, MPI_ERRCODES_IGNORE);
 	
@@ -91,7 +89,7 @@ void CPU::run(char *exec)
 		MPI_Send(NULL, 0, MPI_UINT16_T, i, TAG_START, steps);
 	}
 
-	display_regs();
+	//display_regs();
 
 	// Pentru Load (FE + EXEC)
 	MPI_Irecv(&fw, sizeof(fw), MPI_BYTE, LS_PROC, TAG_LS_REQ_FW, steps, &req[0]);
@@ -168,8 +166,8 @@ void CPU::run(char *exec)
 
 		case TAG_EXEC_CYCLE:
 
-			cout << "AFTER EXEC:" << endl;
-			display_regs();
+			//cout << "AFTER EXEC:" << endl;
+			//display_regs();
 
 			regs.clock += 5;
 			cout << "--------------[CPU] EXECUTE S-A TERMINAT LA CLOCK: " << regs.clock << "----------------" << endl;

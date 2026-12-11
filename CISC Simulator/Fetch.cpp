@@ -63,6 +63,7 @@ void Fetch::run()
 				MPI_Irecv(NULL, 0, MPI_UINT16_T, CPU_PROC, TAG_START, comm, &req[idx_req]);
 
 				get_fw(status);
+				display_fw();
 
 				// la primirea FW-ului, se trimite catre DECODE
 				cout << "[FE] TRIMITEM LUI DECODE FW-UL" << endl;
@@ -72,29 +73,47 @@ void Fetch::run()
 			}
 			else if (status.MPI_TAG == TAG_DE_ACK_FE)
 			{
-				cout << "[FE] Am primit confirmare de la Decode!" << endl;
+				cout << "[FE] Am primit confirmare de la Decode ca putem reincepe!" << endl;
 				
 				get_fw(status);
+				display_fw();
+
+				MPI_Request de_req[2] = {};
+				int de_idx_req = 0;
+				MPI_Status de_status;
 
 				// asteptam sa putem trimite fw-ul
-				MPI_Recv(&next_ip, 1, MPI_UINT16_T, DECODE_PROC, MPI_ANY_TAG, MPI_COMM_WORLD, &status);
+				cout << "[FE] Asteptam sa putem trimite FW-ul lui DECODE..." << endl;
+				MPI_Irecv(&next_ip, 1, MPI_UINT16_T, DECODE_PROC, TAG_DE_FW_REFUSE, MPI_COMM_WORLD, &de_req[0]);
+				MPI_Irecv(&next_ip, 1, MPI_UINT16_T, DECODE_PROC, TAG_DE_FW_ACCEPT, MPI_COMM_WORLD, &de_req[1]);
+				MPI_Waitany(2, de_req, &de_idx_req, &de_status);
 
-				if (status.MPI_TAG = TAG_DE_FW_REFUSE)
+
+				if (de_status.MPI_TAG == TAG_DE_FW_REFUSE)
 				{
+					cout << "!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!![FE] AM PRIMIT de la DECODE REFUZ!" << endl;
+
 					//inseamna ca s-a facut un salt. Actualizam FWP
+					//deoarece am facut fetch la ceva ce nu ne intereseaza acum, dam delete la fw
 					fw_block = fw_dummy;
 					fw_block.FWP = next_ip;
 
 					// la primirea FW-ului, se trimite catre DECODE
 					MPI_Send(fw_block.fetch_window_buff, 4, MPI_UINT16_T, DECODE_PROC, TAG_FE_DE_DUMMY, MPI_COMM_WORLD);
+					MPI_Irecv(&next_ip, 1, MPI_UINT16_T, DECODE_PROC, TAG_DE_FW_REFUSE, MPI_COMM_WORLD, &de_req[de_idx_req]);
 				}
-				else if (status.MPI_TAG = TAG_DE_FW_ACCEPT)
+				else if (de_status.MPI_TAG == TAG_DE_FW_ACCEPT)
 				{
+					cout << "!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!![FE] AM PRIMIT de la DECODE ACCEPT!" << endl;
+
 					// la primirea FW-ului, se trimite catre DECODE
 					MPI_Send(fw_block.fetch_window_buff, 4, MPI_UINT16_T, DECODE_PROC, TAG_FE_DE_OK, MPI_COMM_WORLD);
 
 					// n-avem salt, continuam de unde trebuie
 					fw_block.FWP += 8;
+
+					MPI_Irecv(&next_ip, 1, MPI_UINT16_T, DECODE_PROC, TAG_DE_FW_ACCEPT, MPI_COMM_WORLD, &de_req[de_idx_req]);
+
 				}
 
 				MPI_Irecv(NULL, 0, MPI_UINT16_T, DECODE_PROC, TAG_DE_ACK_FE, MPI_COMM_WORLD, &req[idx_req]);
@@ -103,12 +122,6 @@ void Fetch::run()
 
 			// Trimitem lui CPU confirmare ca am terminat
 			MPI_Send(NULL, 0, MPI_UINT16_T, CPU_PROC, TAG_FE_CYCLE, comm);
-			 
-
-
-			cout << "[FE] Am trimis lui DECODE FW-ul!" << endl;
-
-			display_fw();
 
 			// DACA PRIMIM DE LA DECODE CA TREBUIE SA ASTEPTAM DIN CAUZA UNUI JMP NE BLOCAM SI RESETAM FWP
 			// ca fiind noul IP (recv lui decode/cpu/exec sa ne dea noul IP)

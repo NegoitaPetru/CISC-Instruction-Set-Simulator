@@ -10,6 +10,7 @@
 // Processes
 #define MEMORY_PROC 1
 #define CPU_PROC 0
+using namespace std;
 
 constexpr int FETCH_PROC = 0;
 constexpr int LS_PROC = 1;
@@ -30,9 +31,9 @@ constexpr int TAG_MEM_STORE = 0x12;
 
 
 constexpr int TAG_FE_REQ_FW = 0x20;
-constexpr int TAG_FE_CYCLE = 0x22;
-constexpr int TAG_FE_DE_OK = 0x23;
-constexpr int TAG_FE_DE_DUMMY = 0x24;
+constexpr int TAG_FE_CYCLE = 0x21;
+constexpr int TAG_FE_DE_OK = 0x22;
+constexpr int TAG_FE_DE_DUMMY = 0x23;
 
 
 
@@ -126,11 +127,20 @@ struct fw
 };
 struct instruction
 {
-	uint16_t header = 0;
-	uint16_t optional_param1 = 0;
-	uint16_t optional_param2 = 0;
+	string operation;
+
+	string param1;
+	uint16_t param1_value;
+	//daca src1/dest este adresa, atunci e nevoie si de LOAD si de STORE (unde e cazul)
+	bool is_param1_address = false;
+	bool param1_needs_store = false;
+	bool param1_needs_load = false;
+
+	string param2;
+	uint16_t param2_value;
+	bool is_param2_address = false;
+	bool param2_needs_load = false;
 };
 
-using namespace std;
 
 uint16_t load_to_memory(uint16_t* mem, const std::string& path);

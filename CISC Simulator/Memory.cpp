@@ -61,7 +61,7 @@ void Memory::run()
 				cout << "[MEM] Am primit cerere de la LS (prin CPU) de trimitere a unui FW" << endl;
 				cout << "************FWP IN MEMORY = " << fw.FWP << endl;
 
-				// TBD... preluare FW din memorie relativ la IP 
+				// preluare FW din memorie relativ la fwp
 				load_fetch_window(fw.fetch_window_buff,fw.FWP);
 
 				// Trimitere FW la CPU
