@@ -64,42 +64,62 @@ int main(int argc, char* argv[]) {
     {
         if (rank == CPU_PROC)
         {
+          //  cout << "CPU did take process " << rank << endl;
             CPU cpu;
             cpu.reset();
             cpu.run(argv[0]);
+           // cout << "[CPU] STOPPED!" << endl;
+           // cerr << "CPU ended" << endl;
         }
         else if (rank == MEMORY_PROC)
         {
+          //  cout << "MEM did take process " << rank << endl;
             // HARDCODED, MUST BE INPUTTED BY USER AND CHECKED IF THE USER DID
             // DID TRESPASS WITH THE STACK IN RELEVANT MEMORY USED BY THE PROGRAM
             Memory mem = Memory(argv[1], 0xef00, 8);
             mem.run();
+           // cerr << "MEM ended" << endl;
         }
     }
     else
     {
         if (rank == FETCH_PROC)
         {
+           // cout << "FETCH did take process " << rank << endl;
             Fetch fetch(cpu_to_steps_comm);
             fetch.run();
+          //  cerr << "FE ended" << endl;
+            MPI_Comm_disconnect(&cpu_to_steps_comm);
+            
         }
         else if (rank == LS_PROC)
         {
+           // cout << "LS did take process " << rank << endl;
             LoadStore ls(cpu_to_steps_comm);
             ls.run();
+           // cerr << "LS ended" << endl;
+            MPI_Comm_disconnect(&cpu_to_steps_comm);
         }
         else if (rank == DECODE_PROC)
         {
+            //cout << "DECODE did take process " << rank << endl;
             Decode dec(cpu_to_steps_comm);
             dec.run();
+           // cerr << "DECODE ended" << endl;
+            MPI_Comm_disconnect(&cpu_to_steps_comm);
         }
         else if (rank == EXEC_PROC)
         {
+           // cout << "EXEC did take process " << rank << endl;
             Execute exec(cpu_to_steps_comm);
             exec.run();
+            //cerr << "EXEC ended" << endl;
+            MPI_Comm_disconnect(&cpu_to_steps_comm);
+
         }
         
     }
     MPI_Finalize();
+    //cerr << rank << " ended" << endl;
     return 0;
 }

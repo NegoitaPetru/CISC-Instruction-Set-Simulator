@@ -17,7 +17,6 @@ constexpr int LS_PROC = 1;
 constexpr int DECODE_PROC = 2;
 constexpr int EXEC_PROC = 3;
 
-
 // Tags: format 0x00
 // byte 1: sender specifier (0 -> CPU | 1 -> MEM | 2 -> FETCH | 3 -> LS | 4 -> DECODE | 5 -> EXECUTE)
 // byte 2: destination specifier TBD
@@ -108,7 +107,6 @@ constexpr uint16_t opcode_push = 0b010000;
 constexpr uint16_t opcode_pop = 0b010001;
 
 
-
 struct registers
 {
 	uint16_t clock;
@@ -127,16 +125,16 @@ struct fw
 };
 struct instruction
 {
-	string operation;
+	uint16_t operation;
 
-	string param1;
-	uint16_t param1_value;
+	uint16_t src1;
+	uint16_t src2;
 	//daca src1/dest este adresa, atunci e nevoie si de LOAD si de STORE (unde e cazul)
 	bool is_param1_address = false;
 	bool param1_needs_store = false;
 	bool param1_needs_load = false;
 
-	string param2;
+	uint16_t param2;
 	uint16_t param2_value;
 	bool is_param2_address = false;
 	bool param2_needs_load = false;

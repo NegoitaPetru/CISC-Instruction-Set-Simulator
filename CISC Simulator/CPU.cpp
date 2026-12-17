@@ -39,13 +39,14 @@ void CPU::send_regs_status()
 {
 	// asteptam sa primim o cerere de la un pas pentru actualizarea registrilor
 	// DE FACUT NEBLOCANT ALATURI DE IRECV CU TAG_STOP IN CAZ CA.... cred
-	MPI_Recv(NULL, 0, MPI_UINT16_T, EXEC_PROC,TAG_EXEC_GET_REGS,steps,&status);
 
+	MPI_Status status;
+
+	//MPI_Recv(NULL, 0, MPI_UINT16_T, EXEC_PROC, TAG_EXEC_GET_REGS,steps, &status);
+	//getchar();
 	registers temp = regs;
-
 	// dupa ce am primit un tag de cerere a regs de la CPU trimitem tot obiectul CPU
 	MPI_Send(&temp, sizeof(temp), MPI_BYTE, EXEC_PROC, TAG_CPU_SEND_REGS, steps);
-
 }
 void CPU::display_regs()
 {
@@ -65,9 +66,11 @@ void CPU::run(char *exec)
 {
 
 	int nr_steps;
-	MPI_Request req[10] = {};
+	MPI_Request req[12] = { MPI_REQUEST_NULL,MPI_REQUEST_NULL,MPI_REQUEST_NULL, MPI_REQUEST_NULL, MPI_REQUEST_NULL ,MPI_REQUEST_NULL,MPI_REQUEST_NULL, MPI_REQUEST_NULL, MPI_REQUEST_NULL ,MPI_REQUEST_NULL,MPI_REQUEST_NULL, MPI_REQUEST_NULL};
 	int idx_req = 0; // Pozitia req care s-a terminat 
 	bool cpu_running = true;
+	bool is_stopping = false;
+	int stop_recv = 3;
 
 	queue <array<uint16_t, 4>> fw_queue; // FE -> LS -> MEM -> LS -> FE 
 	array<uint16_t, 4> fw_aux;
@@ -83,6 +86,8 @@ void CPU::run(char *exec)
 	//Starting Memory
 	MPI_Send(NULL, 0, MPI_UINT16_T, MEMORY_PROC, TAG_START, MPI_COMM_WORLD);
 
+	display_regs();
+
 	// Starting the pipeline
 	for (int i = 0; i < nr_steps; i++)
 	{
@@ -94,9 +99,10 @@ void CPU::run(char *exec)
 	// Pentru Load (FE + EXEC)
 	MPI_Irecv(&fw, sizeof(fw), MPI_BYTE, LS_PROC, TAG_LS_REQ_FW, steps, &req[0]);
 	MPI_Irecv(NULL, 0, MPI_UINT16_T, LS_PROC, TAG_LS_REQ_MEM, steps, &req[1]);
+	MPI_Irecv(NULL, 0, MPI_UINT16_T, EXEC_PROC, TAG_EXEC_GET_REGS, steps, &req[2]);
 
 	// Pentru Store 
-	MPI_Irecv(NULL, 0, MPI_UINT16_T, LS_PROC, TAG_LS_STORE, steps, &req[2]);
+	MPI_Irecv(NULL, 0, MPI_UINT16_T, LS_PROC, TAG_LS_STORE, steps, &req[11]);
 	// daca o sa vrem confirmare ca s-a facut store folosim si recv de mai jos (MUTI LA BLOCANT IN TAG_LS_REQ_MEM sau nuj sunt obosit te uiti tu)
 	MPI_Irecv(NULL, 0, MPI_UINT16_T, MEMORY_PROC, TAG_MEM_STORE, MPI_COMM_WORLD, &req[3]);
 	
@@ -108,19 +114,48 @@ void CPU::run(char *exec)
 	MPI_Irecv(NULL, 0, MPI_UINT16_T, DECODE_PROC, TAG_DE_CYCLE, steps, &req[7]);
 	MPI_Irecv(&this->regs, sizeof(this->regs), MPI_BYTE, EXEC_PROC, TAG_EXEC_CYCLE, steps, &req[8]);
 
+	// Pentru finalizare 
+	MPI_Irecv(NULL, 0, MPI_UINT16_T, MPI_ANY_SOURCE, TAG_STOP, steps, &req[9]);
+	MPI_Irecv(NULL, 0, MPI_UINT16_T, MPI_ANY_SOURCE, TAG_STOP, MPI_COMM_WORLD, &req[10]);
+
+
 	// Main loop
 	while (cpu_running)
 	{
 
-		MPI_Waitany(9, req, &idx_req, &status);
-		
+		MPI_Waitany(12, req, &idx_req, &status);
+
+
 		switch (status.MPI_TAG)
 		{
+		case TAG_STOP:
+			if (stop_recv)
+			{
+				stop_recv--;
+				MPI_Irecv(NULL, 0, MPI_UINT16_T, MPI_ANY_SOURCE, TAG_STOP, steps, &req[idx_req]);
+			}
+			else
+			{
+				MPI_Send(NULL, 0, MPI_UINT16_T, MEMORY_PROC, TAG_STOP, MPI_COMM_WORLD);
+				//MPI_Recv(NULL, 0, MPI_UINT16_T, MEMORY_PROC, TAG_STOP, MPI_COMM_WORLD,&status);
+				for (int i = 0; i < 12; i++)
+				{
+					if (req[i] != MPI_REQUEST_NULL)
+					{
+						MPI_Cancel(&req[i]);
+						MPI_Wait(&req[i], &status);
+					}
+				}
+				cpu_running = false;
+				display_regs();
+			}
+			break;
+
 		case TAG_LS_REQ_FW:
 
 			//trimitem fw cu FWP
 			MPI_Send(&fw, sizeof(fw), MPI_BYTE, MEMORY_PROC, TAG_LS_REQ_FW, MPI_COMM_WORLD);
-			
+
 			// Asteptam sa primim FW-ul
 			MPI_Recv(&fw, sizeof(fw), MPI_BYTE, MEMORY_PROC, TAG_MEM_FW, MPI_COMM_WORLD, &status);
 			MPI_Send(&fw, sizeof(fw), MPI_BYTE, LS_PROC, TAG_MEM_FW, steps);
@@ -138,29 +173,32 @@ void CPU::run(char *exec)
 			MPI_Irecv(NULL, 0, MPI_UINT16_T, LS_PROC, TAG_LS_REQ_MEM, steps, &req[idx_req]);
 			break;
 
+		case TAG_EXEC_GET_REGS:
+			send_regs_status();
+			MPI_Irecv(NULL, 0, MPI_UINT16_T, EXEC_PROC, TAG_EXEC_GET_REGS, steps, &req[idx_req]);
+			break;
+
 		case TAG_FE_CYCLE:
 
 			regs.clock += 3;
 
-			cout << "--------------[CPU] FETCH S-A TERMINAT LA CLOCK: " << regs.clock << "----------------" << endl;
+			//cout << "--------------[CPU] FETCH S-A TERMINAT LA CLOCK: " << regs.clock << "----------------" << endl;
 			MPI_Irecv(NULL, 0, MPI_UINT16_T, FETCH_PROC, TAG_FE_CYCLE, steps, &req[idx_req]);
 			break;
 
 		case TAG_LS_CYCLE:
 
 			regs.clock += 15;
-			cout << "--------------[CPU] LS S-A TERMINAT LA CLOCK: " << regs.clock << "----------------" << endl;
+			//cout << "--------------[CPU] LS S-A TERMINAT LA CLOCK: " << regs.clock << "----------------" << endl;
 			MPI_Irecv(NULL, 0, MPI_UINT16_T, LS_PROC, TAG_LS_CYCLE, steps, &req[idx_req]);
 			break;
 
 		case TAG_DE_CYCLE:
 
 			regs.clock += 2;
-			cout << "--------------[CPU] DEOCODE S-A TERMINAT LA CLOCK: " << regs.clock << "----------------" << endl;
+			//cout << "--------------[CPU] DEOCODE S-A TERMINAT LA CLOCK: " << regs.clock << "----------------" << endl;
 			MPI_Irecv(NULL, 0, MPI_UINT16_T, DECODE_PROC, TAG_DE_CYCLE, steps, &req[idx_req]);
 
-			////////////////////////////// intram in exec si trimitem 
-			send_regs_status();
 
 			break;
 
@@ -170,7 +208,7 @@ void CPU::run(char *exec)
 			//display_regs();
 
 			regs.clock += 5;
-			cout << "--------------[CPU] EXECUTE S-A TERMINAT LA CLOCK: " << regs.clock << "----------------" << endl;
+			//cout << "--------------[CPU] EXECUTE S-A TERMINAT LA CLOCK: " << regs.clock << "----------------" << endl;
 
 			MPI_Irecv(&this->regs, sizeof(this->regs), MPI_BYTE, EXEC_PROC, TAG_EXEC_CYCLE, steps, &req[idx_req]);
 			break;
@@ -182,18 +220,16 @@ void CPU::run(char *exec)
 
 
 		case TAG_EXEC_STOP:
-			for (int i = 0; i < nr_steps; i++)
-			{
-				MPI_Send(NULL, 0, MPI_UINT16_T, i, TAG_STOP, steps);
-			}
-			MPI_Send(NULL, 0, MPI_UINT16_T, MEMORY_PROC, TAG_STOP, MPI_COMM_WORLD);
-			//MPI_Abort(steps,1);
-			//MPI_Abort(MPI_COMM_WORLD, 1);
-			cpu_running = false;
+			MPI_Send(NULL, 0, MPI_UINT16_T, FETCH_PROC, TAG_STOP, steps);
+			is_stopping = true;
 			break;
 
+			
 		default:
 			break;
 		}
 	}
+	MPI_Comm_disconnect(&steps);
+
+	// cand se iese din loop (am primit de la toti pasii stop, facem cancel + wait
 }

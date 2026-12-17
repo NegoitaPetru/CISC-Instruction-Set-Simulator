@@ -26,7 +26,7 @@ void Memory::run()
 	MPI_Status status;
 	MPI_Request req[5] = {};
 	int idx_req = 0; // Pozitia req care s-a terminat
-
+	bool is_running = true;
 	fw fw;
 
 	MPI_Irecv(NULL, 0, MPI_UINT16_T, CPU_PROC, TAG_START, MPI_COMM_WORLD,&req[0]);
@@ -39,33 +39,42 @@ void Memory::run()
 	// STORE
 	MPI_Irecv(NULL, 0, MPI_UINT16_T, CPU_PROC, TAG_LS_STORE, MPI_COMM_WORLD, &req[4]);
 
-	while (true)
+	while (is_running)
 	{
 		MPI_Waitany(5, req, &idx_req, &status);
 
 		if (status.MPI_TAG == TAG_STOP)
 		{
-			break;
+			for (int i = 0; i < 5; i++)
+			{
+				if (req[i] != MPI_REQUEST_NULL)
+				{
+					MPI_Cancel(&req[i]);
+					MPI_Wait(&req[i], &status);
+				}
+			}
+			//cout << "[MEM] MEM STOPPED!" << endl;
+			is_running = false;
+
 		}
 		else
 		{
 			switch (status.MPI_TAG)
 			{
 			case TAG_START:
-				//cout << "[MEM] Am primit activare de la CPU" << endl;
-				// nu cred ca e necesar sa refacem cererea de mpi_start
+
 				break;
 
 				// LOAD pentru FE
 			case TAG_LS_REQ_FW:
-				cout << "[MEM] Am primit cerere de la LS (prin CPU) de trimitere a unui FW" << endl;
-				cout << "************FWP IN MEMORY = " << fw.FWP << endl;
+				//cout << "[MEM] Am primit cerere de la LS (prin CPU) de trimitere a unui FW" << endl;
+				//cout << "************FWP IN MEMORY = " << fw.FWP << endl;
 
 				// preluare FW din memorie relativ la fwp
 				load_fetch_window(fw.fetch_window_buff,fw.FWP);
 
 				// Trimitere FW la CPU
-				cout << "[MEM] Am trimis FW-ul!" << endl;
+				//cout << "[MEM] Am trimis FW-ul!" << endl;
 				MPI_Send(&fw, sizeof(fw), MPI_BYTE, CPU_PROC, TAG_MEM_FW, MPI_COMM_WORLD);
 
 
@@ -75,7 +84,7 @@ void Memory::run()
 
 				// LOAD pentru EXEC
 			case TAG_LS_REQ_MEM:
-				cout << "[MEM] Am primit cerere de la LS (prin CPU) de trimitere a unei locatii din memorie" << endl;
+				//cout << "[MEM] Am primit cerere de la LS (prin CPU) de trimitere a unei locatii din memorie" << endl;
 
 				// TBD... preluare mem[addr] 
 
@@ -88,13 +97,14 @@ void Memory::run()
 
 				// STORE pentru EXEC
 			case TAG_LS_STORE:
-				cout << "[MEM] Am primit cerere de la LS (prin CPU) de actualizare a unei locatii din memorie" << endl;
+				//cout << "[MEM] Am primit cerere de la LS (prin CPU) de actualizare a unei locatii din memorie" << endl;
 
 				// TBD... Actualizare mem[addr]
 
 				// Daca vrem confirmare ca s-a actualizat cu succes locatia de memorie folosim
 				// TAG_MEM_STORE_OK si TAG_MEM_STORE_FAILED prin doua irecv cu un waitany care
 				// in caz negativ anunta CPU de fail si trimite un flag numit ceva gen TAG_LS_STOP...
+				break;
 			}
 		}
 	}

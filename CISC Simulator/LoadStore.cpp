@@ -10,11 +10,14 @@ void LoadStore::run()
 	MPI_Status status;
 	fw fw_block;
 	//uint16_t fetch_window_buf[4] = {};
-	MPI_Request req[5] = {};
+	MPI_Request req[5] = { MPI_REQUEST_NULL,MPI_REQUEST_NULL, MPI_REQUEST_NULL, MPI_REQUEST_NULL , MPI_REQUEST_NULL};
 	int idx_req = 0; // Pozitia req care s-a terminat 
 
+	bool is_running = true;
+	int stop_recv = 1;
+
 	MPI_Irecv(NULL, 0, MPI_UINT16_T, CPU_PROC, TAG_START, comm, &req[0]);
-	MPI_Irecv(NULL, 0, MPI_UINT16_T, CPU_PROC, TAG_STOP, comm, &req[1]);
+	MPI_Irecv(NULL, 0, MPI_UINT16_T, MPI_ANY_SOURCE, TAG_STOP, MPI_COMM_WORLD, &req[1]);
 
 	// Load Fetch
 	MPI_Irecv(&fw_block, sizeof(fw_block), MPI_BYTE, FETCH_PROC, TAG_FE_REQ_FW, MPI_COMM_WORLD, &req[2]);
@@ -27,13 +30,32 @@ void LoadStore::run()
 
 
 
-	while (true)
+	while (is_running)
 	{
 		MPI_Waitany(5, req, &idx_req, &status);
 		
 		if (status.MPI_TAG == TAG_STOP)
 		{
-			break;
+			if (stop_recv)
+			{
+				MPI_Irecv(NULL, 0, MPI_UINT16_T, MPI_ANY_SOURCE, TAG_STOP, MPI_COMM_WORLD, &req[idx_req]);
+				stop_recv--;
+			}
+			else
+			{
+				MPI_Send(NULL, 0, MPI_UINT16_T, CPU_PROC, TAG_STOP, comm);
+
+				for (int i = 0; i < 5; i++)
+				{
+					if (req[i] != MPI_REQUEST_NULL)
+					{
+						MPI_Cancel(&req[i]);
+						MPI_Wait(&req[i], &status);
+					}
+				}
+				is_running = false;
+				//cout << "[LS] LS STOPPED!" << endl;
+			}
 		}
 		else
 		{
@@ -46,16 +68,16 @@ void LoadStore::run()
 			
 			// LOAD for Fetch
 			case TAG_FE_REQ_FW: // Primim o cerere de FW de la Fetch
-				cout << "[LS] Am primit cerere de la FE pentru Fetch Window!" << endl;
+				//cout << "[LS] Am primit cerere de la FE pentru Fetch Window!" << endl;
 				// Trimitem lui CPU o cerere pentru a primi un FW de la MEMORY relativ la IP
 				MPI_Send(&fw_block, sizeof(fw_block), MPI_BYTE, CPU_PROC, TAG_LS_REQ_FW, comm);
 				
 				// Asteptam sa primim de la CPU FW-ul cerut din MEMORY
 				MPI_Recv(&fw_block, sizeof(fw_block), MPI_BYTE, CPU_PROC, TAG_MEM_FW, comm, &status);
-				cout << "[LS] Am primit FW-ul!" << endl;
+				//cout << "[LS] Am primit FW-ul!" << endl;
 
 				// Trimitem lui Fetch FW-ul
-				cout << "[LS] Am trimis FW-ul!" << endl;
+				//cout << "[LS] Am trimis FW-ul!" << endl;
 				MPI_Send(&fw_block, sizeof(fw_block), MPI_BYTE, FETCH_PROC, TAG_LS_FW, MPI_COMM_WORLD);
 
 				// Refacem recv neblocant
@@ -67,17 +89,17 @@ void LoadStore::run()
 
 			// LOAD for EXEC
 			case TAG_EXEC_REQ_MEM:
-				cout << "[LS] Am primit cerere de la EXEC pentru o locatie din memorie (TBD: ADAUGA IP)!" << endl;
+				//cout << "[LS] Am primit cerere de la EXEC pentru o locatie din memorie (TBD: ADAUGA IP)!" << endl;
 				
 				// Trimitem lui CPU o cerere pentru a primi o valoare din memorie de la o adresa specificata in instructiune
 				MPI_Send(NULL, 0, MPI_UINT16_T, CPU_PROC, TAG_LS_REQ_MEM, comm);
 
 				// Asteptam sa primim de la CPU mem[addr] din MEMORY
-				cout << "[LS!!] Asteptam sa primim de la CPU mem[addr] din MEMORY" << endl;
-				MPI_Recv(NULL, 0, MPI_UINT16_T, CPU_PROC, TAG_MEM_MEM, MPI_COMM_WORLD, &status);
+				//cout << "[LS!!] Asteptam sa primim de la CPU mem[addr] din MEMORY" << endl;
+				MPI_Recv(NULL, 0, MPI_UINT16_T, CPU_PROC, TAG_MEM_MEM, comm, &status);
 
 				// Trimitem lui EXEC mem[addr]
-				MPI_Send(NULL, 0, MPI_UINT16_T, EXEC_PROC, TAG_LS_MEM, comm);
+				MPI_Send(NULL, 0, MPI_UINT16_T, EXEC_PROC, TAG_LS_MEM, MPI_COMM_WORLD);
 
 				//Refacem recv neblocant
 				MPI_Irecv(NULL, 0, MPI_UINT16_T, EXEC_PROC, TAG_EXEC_REQ_MEM, MPI_COMM_WORLD, &req[idx_req]);
@@ -88,7 +110,7 @@ void LoadStore::run()
 
 			// STORE for EXEC
 			case TAG_EXEC_MEM_STORE:
-				cout << "[LS] Am primit cerere de la EXEC pentru a actualiza o locatie din memorie!" << endl;
+				//cout << "[LS] Am primit cerere de la EXEC pentru a actualiza o locatie din memorie!" << endl;
 
 				// Trimitem lui CPU valoarea si adresa la care trebuie actualizata MEMORY
 				MPI_Send(NULL, 0, MPI_UINT16_T, CPU_PROC, TAG_EXEC_MEM_STORE, comm);
@@ -106,6 +128,7 @@ void LoadStore::run()
 			default:
 				break;
 			}
+
 		}
 	
 	}
