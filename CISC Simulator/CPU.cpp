@@ -71,12 +71,14 @@ void CPU::run(char *exec)
 	bool cpu_running = true;
 	bool is_stopping = false;
 	int stop_recv = 3;
+	uint16_t mem_location = 0;
+	uint16_t req_address = 0;
 
 	queue <array<uint16_t, 4>> fw_queue; // FE -> LS -> MEM -> LS -> FE 
 	array<uint16_t, 4> fw_aux;
 
 	fw fw;
-
+	store_unit su;
 	//cout << "CPU Running..." << endl;
 	MPI_Comm_spawn(exec, MPI_ARGV_NULL, 4, MPI_INFO_NULL,0, MPI_COMM_SELF, &steps, MPI_ERRCODES_IGNORE);
 	
@@ -98,13 +100,13 @@ void CPU::run(char *exec)
 
 	// Pentru Load (FE + EXEC)
 	MPI_Irecv(&fw, sizeof(fw), MPI_BYTE, LS_PROC, TAG_LS_REQ_FW, steps, &req[0]);
-	MPI_Irecv(NULL, 0, MPI_UINT16_T, LS_PROC, TAG_LS_REQ_MEM, steps, &req[1]);
+	MPI_Irecv(&req_address, 1, MPI_UINT16_T, LS_PROC, TAG_LS_REQ_MEM, steps, &req[1]);
 	MPI_Irecv(NULL, 0, MPI_UINT16_T, EXEC_PROC, TAG_EXEC_GET_REGS, steps, &req[2]);
 
 	// Pentru Store 
-	MPI_Irecv(NULL, 0, MPI_UINT16_T, LS_PROC, TAG_LS_STORE, steps, &req[11]);
+	MPI_Irecv(&su, sizeof(su), MPI_BYTE, LS_PROC, TAG_LS_STORE, steps, &req[11]);
 	// daca o sa vrem confirmare ca s-a facut store folosim si recv de mai jos (MUTI LA BLOCANT IN TAG_LS_REQ_MEM sau nuj sunt obosit te uiti tu)
-	MPI_Irecv(NULL, 0, MPI_UINT16_T, MEMORY_PROC, TAG_MEM_STORE, MPI_COMM_WORLD, &req[3]);
+	//MPI_Irecv(NULL, 0, MPI_UINT16_T, MEMORY_PROC, TAG_MEM_STORE, MPI_COMM_WORLD, &req[3]);
 	
 	MPI_Irecv(NULL, 0, MPI_UINT16_T, EXEC_PROC, TAG_EXEC_STOP, steps, &req[4]);
 
@@ -164,13 +166,13 @@ void CPU::run(char *exec)
 			break;
 
 		case TAG_LS_REQ_MEM:
-			MPI_Send(NULL, 0, MPI_UINT16_T, MEMORY_PROC, TAG_LS_REQ_MEM, MPI_COMM_WORLD);
+			MPI_Send(&req_address, 1, MPI_UINT16_T, MEMORY_PROC, TAG_LS_REQ_MEM, MPI_COMM_WORLD);
 
 			// Asteptam sa primim mem[addr]
-			MPI_Recv(NULL, 0, MPI_UINT16_T, MEMORY_PROC, TAG_MEM_MEM, MPI_COMM_WORLD, &status);
-			MPI_Send(NULL, 0, MPI_UINT16_T, LS_PROC, TAG_MEM_MEM, steps);
+			MPI_Recv(&mem_location, 1, MPI_UINT16_T, MEMORY_PROC, TAG_MEM_MEM, MPI_COMM_WORLD, &status);
+			MPI_Send(&req_address, 1, MPI_UINT16_T, LS_PROC, TAG_MEM_MEM, steps);
 
-			MPI_Irecv(NULL, 0, MPI_UINT16_T, LS_PROC, TAG_LS_REQ_MEM, steps, &req[idx_req]);
+			MPI_Irecv(&req_address, 1, MPI_UINT16_T, LS_PROC, TAG_LS_REQ_MEM, steps, &req[idx_req]);
 			break;
 
 		case TAG_EXEC_GET_REGS:
@@ -215,7 +217,8 @@ void CPU::run(char *exec)
 
 		case TAG_LS_STORE:
 
-			MPI_Irecv(NULL, 0, MPI_UINT16_T, LS_PROC, TAG_LS_STORE, steps, &req[idx_req]);
+			MPI_Send(&su, sizeof(su), MPI_BYTE, MEMORY_PROC, TAG_LS_STORE, MPI_COMM_WORLD);
+			MPI_Irecv(&su, sizeof(su), MPI_BYTE, LS_PROC, TAG_LS_STORE, steps, &req[idx_req]);
 			break;
 
 

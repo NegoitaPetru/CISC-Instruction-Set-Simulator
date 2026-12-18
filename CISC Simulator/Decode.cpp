@@ -9,15 +9,15 @@ void Decode::reset_instr()
 	instr.operation = 0;
 
 	instr.src1 = 0;
-	instr.src2 = 0;
-	instr.is_param1_address = false;
-	instr.param1_needs_store = false;
-	instr.param1_needs_load = false;
+	instr.src1_value = 0;
+	instr.is_src1_address = false;
+	instr.src1_needs_store = false;
+	instr.src1_needs_load = false;
 
-	instr.param2 = 0;
-	instr.param2_value = 0;
-	instr.is_param2_address = false;
-	instr.param2_needs_load = false;
+	instr.src2 = 0;
+	instr.src2_value = 0;
+	instr.is_src2_address = false;
+	instr.src2_needs_load = false;
 }
 void Decode::display_instruction(instruction instr)
 {
@@ -186,7 +186,7 @@ void Decode::display_instruction(instruction instr)
 		src1 = "ADDR_R7";
 		break;
 	}
-	switch (instr.param2)
+	switch (instr.src2)
 	{
 	case enc_null:
 
@@ -394,6 +394,7 @@ void Decode::instruction_decode()
 				// in cazul in care este ilegal, EXCEPTIE WRONG ENCODING
 				// acum facem logica teoretica
 				instr.src1 = enc_null;
+				instr.src1_value = 0;
 				num_needed_words--;				
 				param1_occupied = true;
 
@@ -405,26 +406,26 @@ void Decode::instruction_decode()
 
 			case enc_address:
 				instr.src1 = enc_address;
-				instr.param1_needs_load = true;
-				instr.param1_needs_store = true;
+				instr.src1_needs_load = true;
+				instr.src1_needs_store = true;
 				break;
 
 			case enc_sp_reg:
 				//????
 				instr.src1 = enc_sp_reg;
-				instr.param1_needs_store = true;
+				instr.src1_needs_store = true;
 				break;
 
 			case enc_stack_base:
 				//????
 				instr.src1 = enc_stack_base;
-				instr.param1_needs_store = true;
+				instr.src1_needs_store = true;
 				break;
 
 			case enc_stack_size:
 				//????
 				instr.src1 = enc_stack_size;
-				instr.param1_needs_store = true;
+				instr.src1_needs_store = true;
 
 				break;
 
@@ -479,64 +480,64 @@ void Decode::instruction_decode()
 			case enc_addr_r0:
 				instr.src1 = enc_addr_r0;
 				num_needed_words--;
-				instr.param1_needs_load = true;
-				instr.param1_needs_store = true;
+				instr.src1_needs_load = true;
+				instr.src1_needs_store = true;
 				param1_occupied = true;
 				break;
 
 			case enc_addr_r1:
 				instr.src1 = enc_addr_r1;
 				num_needed_words--;
-				instr.param1_needs_load = true;
-				instr.param1_needs_store = true;
+				instr.src1_needs_load = true;
+				instr.src1_needs_store = true;
 				param1_occupied = true;
 				break;
 
 			case enc_addr_r2:
 				instr.src1 = enc_addr_r2;
 				num_needed_words--;
-				instr.param1_needs_load = true;
-				instr.param1_needs_store = true;
+				instr.src1_needs_load = true;
+				instr.src1_needs_store = true;
 				param1_occupied = true;
 				break;
 
 			case enc_addr_r3:
 				instr.src1 = enc_addr_r3;
 				num_needed_words--;
-				instr.param1_needs_load = true;
-				instr.param1_needs_store = true;
+				instr.src1_needs_load = true;
+				instr.src1_needs_store = true;
 				param1_occupied = true;
 				break;
 
 			case enc_addr_r4:
 				instr.src1 = enc_addr_r4;
 				num_needed_words--;
-				instr.param1_needs_load = true;
-				instr.param1_needs_store = true;
+				instr.src1_needs_load = true;
+				instr.src1_needs_store = true;
 				param1_occupied = true;
 				break;
 
 			case enc_addr_r5:
 				instr.src1 = enc_addr_r5;
 				num_needed_words--;
-				instr.param1_needs_load = true;
-				instr.param1_needs_store = true;
+				instr.src1_needs_load = true;
+				instr.src1_needs_store = true;
 				param1_occupied = true;
 				break;
 
 			case enc_addr_r6:
 				instr.src1 = enc_addr_r6;
 				num_needed_words--;
-				instr.param1_needs_load = true;
-				instr.param1_needs_store = true;
+				instr.src1_needs_load = true;
+				instr.src1_needs_store = true;
 				param1_occupied = true;
 				break;
 
 			case enc_addr_r7:
 				instr.src1 = enc_addr_r7;
 				num_needed_words--;
-				instr.param1_needs_load = true;
-				instr.param1_needs_store = true;
+				instr.src1_needs_load = true;
+				instr.src1_needs_store = true;
 				param1_occupied = true;
 				break;
 			}
@@ -547,122 +548,123 @@ void Decode::instruction_decode()
 			case enc_null:
 				// in cazul in care este ilegal, EXCEPTIE WRONG ENCODING
 				// acum facem logica teoretica
-				instr.param2 = enc_null;
+				instr.src2 = enc_null;
+				instr.src2_value = 0;
 				num_needed_words--;
 				break;
 
 			case enc_imm:
-				instr.param2 = enc_imm;
+				instr.src2 = enc_imm;
 				break;
 
 			case enc_address:
-				instr.param2 = enc_address;
-				instr.param2_needs_load = true;
+				instr.src2 = enc_address;
+				instr.src2_needs_load = true;
 				break;
 
 				//////////nu vom avea nevoie de urmatoarele 3, sa ramana in posteritate :))
 			case enc_sp_reg:
 				//????
-				instr.param2 = enc_sp_reg;
+				instr.src2 = enc_sp_reg;
 				break;
 
 			case enc_stack_base:
 				//????
-				instr.param2 = enc_stack_base;
+				instr.src2 = enc_stack_base;
 				break;
 
 			case enc_stack_size:
 				//????
-				instr.param2 = enc_stack_size;
+				instr.src2 = enc_stack_size;
 
 				break;
 
 			case enc_r0:
-				instr.param2 = enc_r0;
+				instr.src2 = enc_r0;
 				num_needed_words--;
 				break;
 
 			case enc_r1:
-				instr.param2 = enc_r1;
+				instr.src2 = enc_r1;
 				num_needed_words--;
 				break;
 
 			case enc_r2:
-				instr.param2 = enc_r2;
+				instr.src2 = enc_r2;
 				num_needed_words--;
 				break;
 
 			case enc_r3:
-				instr.param2 = enc_r3;
+				instr.src2 = enc_r3;
 				num_needed_words--;
 				break;
 
 			case enc_r4:
-				instr.param2 = enc_r4;
+				instr.src2 = enc_r4;
 				num_needed_words--;
 				break;
 
 			case enc_r5:
-				instr.param2 = enc_r5;
+				instr.src2 = enc_r5;
 				num_needed_words--;
 				break;
 
 			case enc_r6:
-				instr.param2 = enc_r6;
+				instr.src2 = enc_r6;
 				num_needed_words--;
 				break;
 
 			case enc_r7:
-				instr.param2 = enc_r7;
+				instr.src2 = enc_r7;
 				num_needed_words--;
 				break;
 
 			case enc_addr_r0:
-				instr.param2 = enc_addr_r0;
+				instr.src2 = enc_addr_r0;
 				num_needed_words--;
-				instr.param2_needs_load = true;
+				instr.src2_needs_load = true;
 				break;
 
 			case enc_addr_r1:
-				instr.param2 = enc_addr_r1;
+				instr.src2 = enc_addr_r1;
 				num_needed_words--;
-				instr.param2_needs_load = true;
+				instr.src2_needs_load = true;
 				break;
 
 			case enc_addr_r2:
-				instr.param2 = enc_addr_r2;
+				instr.src2 = enc_addr_r2;
 				num_needed_words--;
-				instr.param2_needs_load = true;
+				instr.src2_needs_load = true;
 				break;
 
 			case enc_addr_r3:
-				instr.param2 = enc_addr_r3;
+				instr.src2 = enc_addr_r3;
 				num_needed_words--;
-				instr.param2_needs_load = true;
+				instr.src2_needs_load = true;
 				break;
 
 			case enc_addr_r4:
-				instr.param2 = enc_addr_r4;
+				instr.src2 = enc_addr_r4;
 				num_needed_words--;
-				instr.param2_needs_load = true;
+				instr.src2_needs_load = true;
 				break;
 
 			case enc_addr_r5:
-				instr.param2 = enc_addr_r5;
+				instr.src2 = enc_addr_r5;
 				num_needed_words--;
-				instr.param2_needs_load = true;
+				instr.src2_needs_load = true;
 				break;
 
 			case enc_addr_r6:
-				instr.param2 = enc_addr_r6;
+				instr.src2 = enc_addr_r6;
 				num_needed_words--;
-				instr.param2_needs_load = true;
+				instr.src2_needs_load = true;
 				break;
 
 			case enc_addr_r7:
-				instr.param2 = enc_addr_r7;
+				instr.src2 = enc_addr_r7;
 				num_needed_words--;
-				instr.param2_needs_load = true;
+				instr.src2_needs_load = true;
 				break;
 			}
 
@@ -673,18 +675,18 @@ void Decode::instruction_decode()
 		{
 			if (num_needed_words == 2)
 			{
-				instr.src2 = word;
+				instr.src1_value = word;
 				param1_occupied = true;
 			}
 			else if (num_needed_words == 1)
 			{
 				if (param1_occupied == false)
 				{
-					instr.src2 = word;
+					instr.src1_value = word;
 				}
 				else
 				{
-					instr.param2_value = word;
+					instr.src2_value = word;
 				}
 			}
 		}
@@ -702,6 +704,7 @@ void Decode::run()
 	MPI_Request req[4] = {MPI_REQUEST_NULL,MPI_REQUEST_NULL, MPI_REQUEST_NULL, MPI_REQUEST_NULL };
 	int idx_req = 0; // Pozitia req care s-a terminat 
 	bool is_running = true;
+	bool is_stopping = false;
 
 	MPI_Irecv(NULL, 0, MPI_UINT16_T, CPU_PROC, TAG_START, comm, &req[0]);
 	// Load Fetch
@@ -756,7 +759,15 @@ void Decode::run()
 
 				// Decodam
 				instruction_decode();
-				display_instruction(instr);
+				if (is_stopping == false)
+				{
+					display_instruction(instr);
+				}
+				if (instr.operation == opcode_end_sim)
+				{
+					is_stopping = true;
+				}
+				
 
 
 
@@ -782,10 +793,12 @@ void Decode::run()
 					if (instr.src1 == enc_imm)
 					{
 						// trimitem lui fetch sa se blocheze (faza cu dummy)
-						//MPI_Send(&instr.param1_value, 1, MPI_UINT16_T, FETCH_PROC, TAG_DE_FW_REFUSE, MPI_COMM_WORLD);
+						cout << "[DE] AVEM UN SALT CU UN IMMEDIATE = " << instr.src1_value << ". IL TRIMITEM LUI FETCH SA FACA FE DE UNDE TREBUIE DE ACUM" << endl;
+						MPI_Send(&instr.src1_value, 1, MPI_UINT16_T, FETCH_PROC, TAG_DE_FW_REFUSE, MPI_COMM_WORLD);
+					
 					}
 					// daca e adresa/registru?. Hai sa cerem de la CPU registrii sa fie totul ok
-					else if (instr.param1_needs_load == true || instr.src1 == enc_r0 || instr.src1 == enc_r1 || instr.src1 == enc_r2 || instr.src1 == enc_r3 || instr.src1 == enc_r4 || instr.src1 == enc_r5 || instr.src1 == enc_r6 || instr.src1 == enc_r7)
+					else if (instr.src1_needs_load == true || instr.src1 == enc_r0 || instr.src1 == enc_r1 || instr.src1 == enc_r2 || instr.src1 == enc_r3 || instr.src1 == enc_r4 || instr.src1 == enc_r5 || instr.src1 == enc_r6 || instr.src1 == enc_r7)
 					{
 						// ne blocam/asteptam pana cand ne trimite EXEC noul IP calculat
 						//MPI_Recv(...);
@@ -798,7 +811,7 @@ void Decode::run()
 				else
 				{
 					// trimitem lui Fetch ca ne poate aduce urmatorul FW
-					MPI_Send(&instr.src2, 1, MPI_UINT16_T, FETCH_PROC, TAG_DE_FW_ACCEPT, MPI_COMM_WORLD);
+					MPI_Send(&instr.src1_value, 1, MPI_UINT16_T, FETCH_PROC, TAG_DE_FW_ACCEPT, MPI_COMM_WORLD);
 					//cout << "[DE] I-am trimis lui FETCH ca accept primirea FW" << endl;
 				}
 
@@ -820,7 +833,14 @@ void Decode::run()
 
 				// TBD : Decodam
 				instruction_decode();
-				display_instruction(instr);
+				if (is_stopping == false)
+				{
+					display_instruction(instr);
+				}
+				if (instr.operation == opcode_end_sim)
+				{
+					is_stopping = true;
+				}
 
 				// Trimitem lui EXEC instr decodata
 				MPI_Send(NULL, 0, MPI_UINT16_T, EXEC_PROC, TAG_DE_EXEC, MPI_COMM_WORLD);
@@ -847,7 +867,7 @@ void Decode::run()
 						//MPI_Send(&instr.param1_value, 1, MPI_UINT16_T, FETCH_PROC, TAG_DE_FW_REFUSE, MPI_COMM_WORLD);
 					}
 					// daca e adresa/registru?. Hai sa cerem de la CPU registrii sa fie totul ok
-					else if (instr.param1_needs_load == true || instr.src1 == enc_r0 || instr.src1 == enc_r1 || instr.src1 == enc_r2 || instr.src1 == enc_r3 || instr.src1 == enc_r4 || instr.src1 == enc_r5 || instr.src1 == enc_r6 || instr.src1 == enc_r7)
+					else if (instr.src1_needs_load == true || instr.src1 == enc_r0 || instr.src1 == enc_r1 || instr.src1 == enc_r2 || instr.src1 == enc_r3 || instr.src1 == enc_r4 || instr.src1 == enc_r5 || instr.src1 == enc_r6 || instr.src1 == enc_r7)
 					{
 						// ne blocam/asteptam pana cand ne trimite EXEC noul IP calculat
 						//MPI_Recv(...);
@@ -860,7 +880,7 @@ void Decode::run()
 				else
 				{
 					// trimitem lui Fetch ca ne poate aduce urmatorul FW
-					MPI_Send(&instr.src2, 1, MPI_UINT16_T, FETCH_PROC, TAG_DE_FW_ACCEPT, MPI_COMM_WORLD);
+					MPI_Send(&instr.src1_value, 1, MPI_UINT16_T, FETCH_PROC, TAG_DE_FW_ACCEPT, MPI_COMM_WORLD);
 					//cout << "[DE] I-am trimis lui FETCH ca accept primirea FW" << endl;
 				}
 

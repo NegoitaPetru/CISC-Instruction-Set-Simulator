@@ -27,17 +27,18 @@ void Memory::run()
 	MPI_Request req[5] = {};
 	int idx_req = 0; // Pozitia req care s-a terminat
 	bool is_running = true;
+	uint16_t req_address = 0;
 	fw fw;
-
+	store_unit su;
 	MPI_Irecv(NULL, 0, MPI_UINT16_T, CPU_PROC, TAG_START, MPI_COMM_WORLD,&req[0]);
 	MPI_Irecv(NULL, 0, MPI_UINT16_T, CPU_PROC, TAG_STOP, MPI_COMM_WORLD, &req[1]);
 
 	// LOAD
 	MPI_Irecv(&fw, sizeof(fw), MPI_BYTE, CPU_PROC, TAG_LS_REQ_FW, MPI_COMM_WORLD, &req[2]);
-	MPI_Irecv(NULL, 0, MPI_UINT16_T, CPU_PROC, TAG_LS_REQ_MEM, MPI_COMM_WORLD, &req[3]);
+	MPI_Irecv(&req_address, 1, MPI_UINT16_T, CPU_PROC, TAG_LS_REQ_MEM, MPI_COMM_WORLD, &req[3]);
 
 	// STORE
-	MPI_Irecv(NULL, 0, MPI_UINT16_T, CPU_PROC, TAG_LS_STORE, MPI_COMM_WORLD, &req[4]);
+	MPI_Irecv(&su, sizeof(su), MPI_BYTE, CPU_PROC, TAG_LS_STORE, MPI_COMM_WORLD, &req[4]);
 
 	while (is_running)
 	{
@@ -53,6 +54,7 @@ void Memory::run()
 					MPI_Wait(&req[i], &status);
 				}
 			}
+			cout << mem[0xff00] << endl;
 			//cout << "[MEM] MEM STOPPED!" << endl;
 			is_running = false;
 
@@ -84,26 +86,22 @@ void Memory::run()
 
 				// LOAD pentru EXEC
 			case TAG_LS_REQ_MEM:
-				//cout << "[MEM] Am primit cerere de la LS (prin CPU) de trimitere a unei locatii din memorie" << endl;
-
-				// TBD... preluare mem[addr] 
+				//cout << "[MEM] Am primit cerere de la LS (prin CPU) de trimitere a unei locatii din memorie" << endl; 
 
 				// Trimitere mem[addr] la CPU
-				MPI_Send(NULL, 0, MPI_UINT16_T, CPU_PROC, TAG_MEM_MEM, MPI_COMM_WORLD);
+				MPI_Send(&mem[req_address], 1, MPI_UINT16_T, CPU_PROC, TAG_MEM_MEM, MPI_COMM_WORLD);
 
 				//Refacem recv neblocant
-				MPI_Irecv(NULL, 0, MPI_UINT16_T, CPU_PROC, TAG_LS_REQ_MEM, MPI_COMM_WORLD, &req[idx_req]);
+				MPI_Irecv(&req_address, 1, MPI_UINT16_T, CPU_PROC, TAG_LS_REQ_MEM, MPI_COMM_WORLD, &req[idx_req]);
 				break;
 
 				// STORE pentru EXEC
 			case TAG_LS_STORE:
 				//cout << "[MEM] Am primit cerere de la LS (prin CPU) de actualizare a unei locatii din memorie" << endl;
+				cout << "[MEM] SE ACTUALIZEAZA valoarea " << mem[su.store_address] << "CU" << su.value << endl;
+				mem[su.store_address] = su.value;
+				MPI_Irecv(&su, sizeof(su), MPI_BYTE, CPU_PROC, TAG_LS_STORE, MPI_COMM_WORLD, &req[idx_req]);
 
-				// TBD... Actualizare mem[addr]
-
-				// Daca vrem confirmare ca s-a actualizat cu succes locatia de memorie folosim
-				// TAG_MEM_STORE_OK si TAG_MEM_STORE_FAILED prin doua irecv cu un waitany care
-				// in caz negativ anunta CPU de fail si trimite un flag numit ceva gen TAG_LS_STOP...
 				break;
 			}
 		}

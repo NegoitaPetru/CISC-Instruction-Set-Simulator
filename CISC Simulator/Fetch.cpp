@@ -148,11 +148,12 @@ void Fetch::run()
 				{
 					if (de_status.MPI_TAG == TAG_DE_FW_REFUSE)
 					{
-						//cout << "!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!![FE] AM PRIMIT de la DECODE REFUZ!" << endl;
+						cout << "[FE] AM PRIMIT de la DECODE REFUZ!" << endl;
 
 						//inseamna ca s-a facut un salt. Actualizam FWP
 						//deoarece am facut fetch la ceva ce nu ne intereseaza acum, dam delete la fw
 						fw_block = fw_dummy;
+						cout << "[FE] FWP_vechi = " << hex << fw_block.FWP << " | FWP_nou (noul IP) = " << hex << next_ip << endl;
 						fw_block.FWP = next_ip;
 
 						// la primirea FW-ului, se trimite catre DECODE

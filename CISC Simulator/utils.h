@@ -128,16 +128,21 @@ struct instruction
 	uint16_t operation;
 
 	uint16_t src1;
-	uint16_t src2;
+	uint16_t src1_value;
 	//daca src1/dest este adresa, atunci e nevoie si de LOAD si de STORE (unde e cazul)
-	bool is_param1_address = false;
-	bool param1_needs_store = false;
-	bool param1_needs_load = false;
+	bool is_src1_address = false;
+	bool src1_needs_store = false;
+	bool src1_needs_load = false;
 
-	uint16_t param2;
-	uint16_t param2_value;
-	bool is_param2_address = false;
-	bool param2_needs_load = false;
+	uint16_t src2;
+	uint16_t src2_value;
+	bool is_src2_address = false;
+	bool src2_needs_load = false;
+};
+struct store_unit
+{
+	uint16_t store_address;
+	uint16_t value;
 };
 
 

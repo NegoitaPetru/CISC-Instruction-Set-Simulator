@@ -8,6 +8,7 @@ private:
 	MPI_Comm comm;
 	void get_cpu_regs();
 	void send_regs_to_cpu();
+	void set_operand(uint16_t*);
 public:
 	Execute(MPI_Comm);
 
