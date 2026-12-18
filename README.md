@@ -14,3 +14,7 @@
 - SIMD extension.
 - Fetch caching.
 - cleanup of the code (may apply more coherently OOP principles).
+
+## Example Output
+
+  <img width="1202" height="832" alt="image" src="https://github.com/user-attachments/assets/5e0066ad-81c7-4760-84f3-505bc3722521" />
